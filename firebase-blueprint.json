@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account information and study stats",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user identifier" },
+        "email": { "type": "string", "description": "User email address" },
+        "nickname": { "type": "string", "description": "User nickname" },
+        "learningStreak": { "type": "integer", "description": "Consecutive days studied" },
+        "totalStudyHours": { "type": "number", "description": "Total accumulated study hours" },
+        "createdAt": { "type": "string", "description": "Timestamp when registered" },
+        "updatedAt": { "type": "string", "description": "Timestamp when profile stats changed" }
+      },
+      "required": ["id", "email", "nickname"]
+    },
+    "Note": {
+      "title": "Note Draft",
+      "description": "Scanned or typed handwritten study raw notes and digitized helper components",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Note identifier" },
+        "userId": { "type": "string", "description": "Associated user ID" },
+        "title": { "type": "string", "description": "Title of note" },
+        "extractedText": { "type": "string", "description": "Digitized transcription from OCR" },
+        "summary": { "type": "string", "description": "Generated study summary text" },
+        "simplifiedExplanation": { "type": "string", "description": "Simple concept description" },
+        "flashcards": { "type": "array", "description": "Generated Q&A flashcard cards set" },
+        "quiz": { "type": "array", "description": "Generated MCQ assessment quizzes" },
+        "originalImageUrl": { "type": "string", "description": "Storage pathway to original uploaded snap" },
+        "createdAt": { "type": "string", "description": "Time of creation" },
+        "updatedAt": { "type": "string", "description": "Time of edit" }
+      },
+      "required": ["id", "userId", "title"]
+    },
+    "Reminder": {
+      "title": "Study Reminder",
+      "description": "Active in-app or email system reminder schedules",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Reminder unique identifier" },
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "title": { "type": "string", "description": "Subject of the reminder" },
+        "time": { "type": "string", "description": "Time of day formatted as HH:MM" },
+        "days": { "type": "array", "description": "Schooled weekdays selected" },
+        "type": { "type": "string", "enum": ["in-app", "email"] },
+        "active": { "type": "boolean", "description": "Status state" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "title", "time"]
+    },
+    "ActivityLog": {
+      "title": "Activity Session Log",
+      "description": "Action tracker logging metrics",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Log entry identifier" },
+        "userId": { "type": "string", "description": "User identifier" },
+        "action": { "type": "string", "description": "Name of action executed" },
+        "details": { "type": "string", "description": "Meta description" },
+        "timestamp": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["id", "userId", "action"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Path to individual user settings and analytics"
+    },
+    "users/{userId}/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Subcollection storing digitized library items for each owner user"
+    },
+    "users/{userId}/reminders/{reminderId}": {
+      "schema": "Reminder",
+      "description": "Subcollection saving study alarms and reminders configured"
+    },
+    "users/{userId}/logs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Subcollection storing history session events"
+    }
+  }
+}

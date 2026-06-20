@@ -1,0 +1,100 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net - Default Deny Everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable core security helper primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity-specific validation helpers to protect from update-gaps and unvalidated fields
+    function isValidUser(data) {
+      return data.id is string && data.id.size() <= 128 
+        && data.email is string && data.email.size() <= 256
+        && data.nickname is string && data.nickname.size() <= 128;
+    }
+
+    function isValidNote(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.get('userId', '') is string && data.get('userId', '').size() <= 128
+        && data.title is string && data.title.size() <= 256;
+    }
+
+    function isValidReminder(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.get('userId', '') is string && data.get('userId', '').size() <= 128
+        && data.title is string && data.title.size() <= 256
+        && data.time is string && data.time.size() <= 10;
+    }
+
+    function isValidLog(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.get('userId', '') is string && data.get('userId', '').size() <= 128
+        && data.action is string && data.action.size() <= 256;
+    }
+
+    // Users Collection rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'learningStreak', 'totalStudyHours', 'updatedAt'])
+      );
+      allow delete: if false; // Profiles are immortal outside of manual user operations
+
+      // Subcollection: Notes
+      match /notes/{noteId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNote(incoming());
+        allow update: if isOwner(userId) && isValidNote(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'extractedText', 'summary', 'simplifiedExplanation', 'flashcards', 'quiz', 'originalImageUrl', 'updatedAt'
+          ])
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Reminders
+      match /reminders/{reminderId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidReminder(incoming());
+        allow update: if isOwner(userId) && isValidReminder(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'time', 'days', 'type', 'active', 'updatedAt'])
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection: Logs
+      match /logs/{logId} {
+        allow get: if isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidLog(incoming());
+        allow update: if false; // Logs are immutable
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
